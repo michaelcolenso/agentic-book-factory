@@ -29,3 +29,30 @@ The running log of locked-in narrative or structural choices. This replaces read
    - Run **Drafter** (inputs: Brief, Ledger, prev Summary, Skeleton, Research) -> Outputs `raw_draft.md`
    - Run **Editor** (inputs: Brief, Ledger, Skeleton, Draft) -> Outputs `final_chapter.md`, `next_summary.md`, and updates `decision_ledger.md`.
 3. Compile all `final_chapter.md` artifacts.
+
+## Managing Editor CLI
+
+`managing_editor.py` is the local control plane for the artifact workflow. It validates the schema, advances chapters through handoff phases, and compiles locked chapters.
+
+Run commands with `uv` so the script metadata can install `pyyaml` automatically:
+
+```bash
+uv run managing_editor.py validate
+uv run managing_editor.py status
+uv run managing_editor.py run --chapter ch01 --until researched
+uv run managing_editor.py run --chapter ch01 --until drafted
+uv run managing_editor.py run --chapter ch01 --until locked
+uv run managing_editor.py compile --output output/manuscript.md
+```
+
+### Command behavior
+
+- `validate` checks required schema keys, prompt files, brief and ledger paths, chapter statuses, artifact paths, and prerequisite references.
+- `status` prints the status of each chapter in order.
+- `run` advances either the requested chapter or the next eligible unlocked chapter. Each phase writes a Markdown handoff artifact:
+  - `pending` -> `researched`: creates the Scout research packet.
+  - `researched` -> `drafted`: creates the Drafter beat packets using research and prerequisite summaries.
+  - `drafted` or `edited` -> `locked`: creates the Continuity Editor packet, summary placeholder, and ledger placeholder.
+- `compile` concatenates locked chapter final files into one manuscript and refuses to run while any chapter remains unlocked.
+
+The generated artifacts are handoff workspaces. Replace TODO sections with real Scout, Drafter, and Continuity Editor output before treating a chapter as production-ready.
